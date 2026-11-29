@@ -10,6 +10,9 @@ interface OverlayController {
     /** Seguro chamar mais de uma vez. */
     fun hide()
 
+    /** Habilita o botão PRÉVIA quando existe uma imagem capturada. */
+    fun setPreviewAvailable(available: Boolean)
+
     /** Reposiciona a janela após rotação ou mudança de tela. */
     fun onScreenChanged()
 }

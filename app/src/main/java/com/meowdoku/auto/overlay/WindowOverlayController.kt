@@ -26,6 +26,7 @@ import com.meowdoku.auto.automation.AutomationState
 class WindowOverlayController(
     private val context: Context,
     private val automation: AutomationController,
+    private val onPreviewRequested: () -> Unit,
     private val onCloseRequested: () -> Unit,
 ) : OverlayController {
 
@@ -55,6 +56,7 @@ class WindowOverlayController(
         val stop: Button = root.findViewById(R.id.stopButton)
         val minimize: View = root.findViewById(R.id.minimizeButton)
         val close: View = root.findViewById(R.id.closeButton)
+        val preview: Button = root.findViewById(R.id.previewButton)
         val bubble: TextView = root.findViewById(R.id.bubble)
     }
 
@@ -78,15 +80,16 @@ class WindowOverlayController(
         }
         v.stop.setOnClickListener { automation.stop() }
 
+        v.preview.setOnClickListener { onPreviewRequested() }
         v.minimize.setOnClickListener { setMinimized(true) }
         v.close.setOnClickListener {
             automation.stop()
             onCloseRequested()
         }
 
-        // Bolha: com a automação ativa, tocar para; caso contrário, expande.
+        // Bolha: com a automação iniciando ou ativa, tocar para; caso contrário, expande.
         v.bubble.setOnClickListener {
-            if (automation.state == AutomationState.RUNNING) automation.stop()
+            if (isBusy(automation.state)) automation.stop()
             else setMinimized(false)
         }
 
@@ -124,6 +127,12 @@ class WindowOverlayController(
         }
     }
 
+    override fun setPreviewAvailable(available: Boolean) {
+        val button = views?.preview ?: return
+        button.isEnabled = available
+        button.alpha = if (available) 1f else 0.4f
+    }
+
     override fun onScreenChanged() {
         moveTo(params.x, params.y)
     }
@@ -137,10 +146,11 @@ class WindowOverlayController(
 
     private fun render(state: AutomationState) {
         val v = views ?: return
-        val running = state == AutomationState.RUNNING
+        val busy = isBusy(state)
         val color = context.getColor(
             when (state) {
                 AutomationState.IDLE -> R.color.state_idle
+                AutomationState.STARTING -> R.color.accent
                 AutomationState.RUNNING -> R.color.play
                 AutomationState.STOPPED -> R.color.stop
             },
@@ -148,14 +158,17 @@ class WindowOverlayController(
         v.status.text = state.name
         v.status.setTextColor(color)
         v.dot.background.mutate().setTint(color)
-        v.play.isEnabled = !running
-        v.play.alpha = if (running) 0.4f else 1f
-        v.bubble.text = if (running) "■" else "▶"
+        v.play.isEnabled = !busy
+        v.play.alpha = if (busy) 0.4f else 1f
+        v.bubble.text = if (busy) "■" else "▶"
         v.bubble.background.mutate().setTint(color)
         v.bubble.contentDescription = context.getString(
-            if (running) R.string.bubble_stop else R.string.bubble_expand,
+            if (busy) R.string.bubble_stop else R.string.bubble_expand,
         )
     }
+
+    private fun isBusy(state: AutomationState): Boolean =
+        state == AutomationState.STARTING || state == AutomationState.RUNNING
 
     private fun moveTo(x: Int, y: Int) {
         val root = views?.root ?: return

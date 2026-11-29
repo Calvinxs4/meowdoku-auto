@@ -83,6 +83,20 @@
                 android:background="@drawable/bg_stop"
                 android:text="@string/stop" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/previewButton"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_accent"
+            android:enabled="false"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:stateListAnimator="@null"
+            android:text="@string/preview_button"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView

@@ -23,14 +23,20 @@ import android.widget.Toast
 import com.meowdoku.auto.MainActivity
 import com.meowdoku.auto.R
 import com.meowdoku.auto.automation.AutomationController
+import com.meowdoku.auto.automation.CaptureEndReason
 import com.meowdoku.auto.automation.HandlerTaskScheduler
 import com.meowdoku.auto.overlay.OverlayController
 import com.meowdoku.auto.overlay.WindowOverlayController
+import com.meowdoku.auto.capture.Frames
+import com.meowdoku.auto.capture.ServiceCaptureGateway
+import com.meowdoku.auto.preview.PreviewActivity
 
 /** Mantém o overlay vivo enquanto o usuário alterna entre apps. */
 class OverlayService : Service() {
 
-    private val automation = AutomationController(HandlerTaskScheduler())
+    private val automation by lazy {
+        AutomationController(HandlerTaskScheduler(), ServiceCaptureGateway(this))
+    }
     private var overlay: OverlayController? = null
     private var receiverRegistered = false
 
@@ -53,10 +59,16 @@ class OverlayService : Service() {
         mainHandler.postDelayed(closeIfPermissionLost, PERMISSION_CHECK_DELAY_MS)
     }
 
+    private val frameListener: () -> Unit = {
+        overlay?.setPreviewAvailable(Frames.store.latest != null)
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        automation.onCaptureFailed = ::showCaptureFailure
+        Frames.store.addListener(frameListener)
         val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenOffReceiver, filter, RECEIVER_NOT_EXPORTED)
@@ -89,6 +101,7 @@ class OverlayService : Service() {
     override fun onDestroy() {
         getSystemService(AppOpsManager::class.java).stopWatchingMode(permissionListener)
         mainHandler.removeCallbacks(closeIfPermissionLost)
+        Frames.store.removeListener(frameListener)
         releaseOverlay()
         if (receiverRegistered) {
             unregisterReceiver(screenOffReceiver)
@@ -108,13 +121,38 @@ class OverlayService : Service() {
         if (overlay != null) return
 
         val themed = ContextThemeWrapper(this, R.style.Theme_MeowdokuAuto)
-        val controller = WindowOverlayController(themed, automation, ::close)
+        val controller = WindowOverlayController(themed, automation, ::openPreview, ::close)
         if (!controller.show()) {
             fail()
             return
         }
         overlay = controller
+        controller.setPreviewAvailable(Frames.store.latest != null)
         setRunning(true)
+    }
+
+    private fun openPreview() {
+        // Congela antes de abrir, para a imagem ser a do jogo e não a da própria prévia.
+        Frames.store.pin()
+        try {
+            startActivity(
+                PreviewActivity.intent(this)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Não foi possível abrir a prévia", e)
+        }
+    }
+
+    private fun showCaptureFailure(reason: CaptureEndReason) {
+        val message = when (reason) {
+            CaptureEndReason.PERMISSION_DENIED -> R.string.capture_denied
+            CaptureEndReason.PERMISSION_SCREEN_UNAVAILABLE -> R.string.capture_dialog_unavailable
+            CaptureEndReason.SYSTEM_STOPPED -> R.string.capture_system_stopped
+            CaptureEndReason.NO_FRAMES -> R.string.capture_no_frames
+            CaptureEndReason.ERROR -> R.string.capture_error
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun stopAutomationIfRunning() {
@@ -137,6 +175,8 @@ class OverlayService : Service() {
         automation.reset()
         overlay?.hide()
         overlay = null
+        // Fechar o overlay descarta as imagens da memória.
+        Frames.store.clear()
         setRunning(false)
     }
 
@@ -207,6 +247,10 @@ class OverlayService : Service() {
 
         /** A tela inicial observa este valor enquanto está visível. */
         var onRunningChanged: (() -> Unit)? = null
+
+        /** Usado pelas notificações para acionar o STOP. */
+        fun stopIntent(context: Context): Intent =
+            Intent(context, OverlayService::class.java).setAction(ACTION_STOP)
 
         fun show(context: Context) {
             context.startForegroundService(
