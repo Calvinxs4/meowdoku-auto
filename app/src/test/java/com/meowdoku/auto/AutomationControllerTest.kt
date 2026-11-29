@@ -3,6 +3,8 @@ package com.meowdoku.auto
 import com.meowdoku.auto.automation.AutomationController
 import com.meowdoku.auto.automation.AutomationState
 import com.meowdoku.auto.automation.Cancellable
+import com.meowdoku.auto.automation.CaptureEvents
+import com.meowdoku.auto.automation.CaptureGateway
 import com.meowdoku.auto.automation.TaskScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,8 +27,14 @@ class AutomationControllerTest {
         fun runAll() = tasks.toList().forEach { it.run() }
     }
 
+    /** Captura que começa imediatamente. */
+    private class InstantCapture : CaptureGateway {
+        override fun start(events: CaptureEvents) = events.onStarted()
+        override fun stop() = Unit
+    }
+
     private val scheduler = FakeScheduler()
-    private val controller = AutomationController(scheduler)
+    private val controller = AutomationController(scheduler, InstantCapture())
 
     @Test
     fun startsIdleWithoutSession() {

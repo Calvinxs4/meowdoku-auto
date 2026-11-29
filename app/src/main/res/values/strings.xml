@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Meowdoku Auto</string>
-    <string name="intro">Painel flutuante com PLAY e STOP para usar sobre o jogo.\n\nEsta versão (Fase 1) não lê a tela, não resolve níveis e não executa toques.</string>
+    <string name="intro">Painel flutuante com PLAY e STOP para usar sobre o jogo.\n\nPLAY pede autorização para capturar a tela. Esta versão (Fase 2) não resolve níveis e não executa toques.</string>
     <string name="permission_explanation">Para mostrar o painel sobre o jogo, o Android exige a permissão “Exibir sobre outros apps”. Ela é usada apenas para o painel e a bolha.</string>
     <string name="permission_granted">Permissão de sobreposição: concedida</string>
     <string name="permission_missing">Permissão de sobreposição: não concedida</string>
@@ -22,4 +22,18 @@
     <string name="notification_text">Overlay ativo</string>
     <string name="action_stop">STOP</string>
     <string name="action_close">Fechar</string>
+    <string name="open_diagnostics">Diagnóstico de captura</string>
+    <string name="preview_button">PRÉVIA</string>
+    <string name="preview_title">Prévia da captura</string>
+    <string name="preview_live">Ao vivo (com esta tela aberta, mostra ela mesma)</string>
+    <string name="preview_discard">Descartar imagens</string>
+    <string name="preview_empty">Nenhuma imagem. Toque em PLAY no painel, sobre o jogo.</string>
+    <string name="preview_info">%1$d × %2$d px • capturada às %3$s</string>
+    <string name="capture_channel_name">Captura de tela</string>
+    <string name="capture_notification_text">Capturando a tela</string>
+    <string name="capture_denied">Captura não autorizada.</string>
+    <string name="capture_dialog_unavailable">Não foi possível abrir o pedido de captura. Abra o app e tente novamente.</string>
+    <string name="capture_system_stopped">O Android encerrou a captura.</string>
+    <string name="capture_no_frames">Nenhuma imagem foi recebida. A captura foi encerrada.</string>
+    <string name="capture_error">Erro na captura de tela.</string>
 </resources>

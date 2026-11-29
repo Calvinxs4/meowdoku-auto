@@ -14,6 +14,8 @@ import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import com.meowdoku.auto.capture.Frames
+import com.meowdoku.auto.preview.PreviewActivity
 import com.meowdoku.auto.service.OverlayService
 
 /** Explica a permissão e liga ou desliga o overlay. Nunca inicia a automação. */
@@ -26,6 +28,10 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.permissionButton).setOnClickListener { openOverlaySettings() }
         findViewById<Button>(R.id.overlayButton).setOnClickListener { toggleOverlay() }
+        findViewById<Button>(R.id.previewButton).setOnClickListener {
+            Frames.store.unpin()
+            startActivity(PreviewActivity.intent(this))
+        }
     }
 
     override fun onResume() {
