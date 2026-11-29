@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meowdoku Auto</string>
+    <string name="intro">Painel flutuante com PLAY e STOP para usar sobre o jogo.\n\nEsta versão (Fase 1) não lê a tela, não resolve níveis e não executa toques.</string>
+    <string name="permission_explanation">Para mostrar o painel sobre o jogo, o Android exige a permissão “Exibir sobre outros apps”. Ela é usada apenas para o painel e a bolha.</string>
+    <string name="permission_granted">Permissão de sobreposição: concedida</string>
+    <string name="permission_missing">Permissão de sobreposição: não concedida</string>
+    <string name="grant_permission">Conceder permissão</string>
+    <string name="enable_overlay">Ativar overlay</string>
+    <string name="close_overlay">Fechar overlay</string>
+    <string name="settings_unavailable">Abra as configurações do Android e permita “Exibir sobre outros apps”.</string>
+    <string name="overlay_failed">Não foi possível abrir o overlay. Verifique a permissão.</string>
+    <string name="overlay_title">⠿ Meowdoku</string>
+    <string name="play">▶ PLAY</string>
+    <string name="stop">■ STOP</string>
+    <string name="minimize">Minimizar</string>
+    <string name="close">Fechar overlay</string>
+    <string name="bubble_expand">Abrir painel</string>
+    <string name="bubble_stop">Parar automação</string>
+    <string name="channel_name">Overlay ativo</string>
+    <string name="notification_title">Meowdoku Auto</string>
+    <string name="notification_text">Overlay ativo</string>
+    <string name="action_stop">STOP</string>
+    <string name="action_close">Fechar</string>
+</resources>
