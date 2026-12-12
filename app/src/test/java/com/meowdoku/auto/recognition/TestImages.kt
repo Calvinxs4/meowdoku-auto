@@ -1,29 +1,26 @@
 package com.meowdoku.auto.recognition
 
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
 import java.io.File
 import java.io.InputStream
-import javax.imageio.ImageIO
+import java.util.zip.Inflater
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** Utilitários de imagem para os testes (somente JVM). */
+/**
+ * Utilitários de imagem para os testes.
+ *
+ * Não usa java.awt nem javax.imageio: os testes locais do AGP compilam contra o android.jar, que
+ * não os tem. A leitura de PNG e o redimensionamento são feitos só com java.util.zip e aritmética.
+ */
 object TestImages {
 
     const val BACKGROUND: Int = -0x70d11 // 0xFFF8F2EF, o fundo creme do jogo
     const val WHITE: Int = -1
 
-    fun fromStream(stream: InputStream): PixelGrid = fromBuffered(ImageIO.read(stream))
+    fun fromStream(stream: InputStream): PixelGrid = PngDecoder.decode(stream.readBytes())
 
-    fun fromFile(file: File): PixelGrid = fromBuffered(ImageIO.read(file))
-
-    fun fromBuffered(img: BufferedImage): PixelGrid {
-        val px = IntArray(img.width * img.height)
-        img.getRGB(0, 0, img.width, img.height, px, 0, img.width)
-        return PixelGrid(img.width, img.height, px)
-    }
+    fun fromFile(file: File): PixelGrid = PngDecoder.decode(file.readBytes())
 
     fun load(name: String): PixelGrid {
         val stream = TestImages::class.java.getResourceAsStream("/reference/$name.png")
@@ -31,15 +28,38 @@ object TestImages {
         return stream.use { fromStream(it) }
     }
 
+    /** Redimensiona por interpolação bilinear (centros de pixel alinhados). */
     fun scaled(p: PixelGrid, width: Int, height: Int): PixelGrid {
-        val src = BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB)
-        src.setRGB(0, 0, p.width, p.height, p.copyPixels(), 0, p.width)
-        val dst = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
-        val g = dst.createGraphics()
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-        g.drawImage(src, 0, 0, width, height, null)
-        g.dispose()
-        return fromBuffered(dst)
+        require(width > 0 && height > 0) { "tamanho inválido: ${width}x$height" }
+        val src = p.copyPixels()
+        val out = IntArray(width * height)
+        val sx = p.width.toDouble() / width
+        val sy = p.height.toDouble() / height
+        for (y in 0 until height) {
+            val fy = ((y + 0.5) * sy - 0.5).coerceIn(0.0, (p.height - 1).toDouble())
+            val y0 = fy.toInt()
+            val y1 = min(y0 + 1, p.height - 1)
+            val wy = fy - y0
+            for (x in 0 until width) {
+                val fx = ((x + 0.5) * sx - 0.5).coerceIn(0.0, (p.width - 1).toDouble())
+                val x0 = fx.toInt()
+                val x1 = min(x0 + 1, p.width - 1)
+                val wx = fx - x0
+                val c00 = src[y0 * p.width + x0]
+                val c10 = src[y0 * p.width + x1]
+                val c01 = src[y1 * p.width + x0]
+                val c11 = src[y1 * p.width + x1]
+                var argb = 0xFF shl 24
+                for (shift in intArrayOf(16, 8, 0)) {
+                    val top = ((c00 shr shift) and 0xFF) * (1 - wx) + ((c10 shr shift) and 0xFF) * wx
+                    val bottom = ((c01 shr shift) and 0xFF) * (1 - wx) + ((c11 shr shift) and 0xFF) * wx
+                    val v = (top * (1 - wy) + bottom * wy + 0.5).toInt().coerceIn(0, 255)
+                    argb = argb or (v shl shift)
+                }
+                out[y * width + x] = argb
+            }
+        }
+        return PixelGrid(width, height, out)
     }
 
     /** Coloca a imagem num quadro maior, em (x, y). */
@@ -189,4 +209,124 @@ object Reference {
     fun recognize(p: PixelGrid): BoardDetection =
         (BoardRecognizer().recognize(p) as? RecognitionResult.Board)?.detection
             ?: error("tabuleiro não reconhecido: ${BoardRecognizer().recognize(p)}")
+}
+
+/**
+ * Leitor mínimo de PNG (sem AWT): não entrelaçado, profundidade 8 ou 16 bits, tipos de cor
+ * 0 (cinza), 2 (RGB), 3 (paleta), 4 (cinza+alfa) e 6 (RGBA). Alfa é ignorado: o resultado é opaco.
+ */
+object PngDecoder {
+    private val SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+    fun decode(bytes: ByteArray): PixelGrid {
+        require(bytes.size > 8 && (0 until 8).all { bytes[it] == SIGNATURE[it] }) { "não é um PNG" }
+        var width = 0
+        var height = 0
+        var depth = 0
+        var colorType = 0
+        var palette = ByteArray(0)
+        val data = java.io.ByteArrayOutputStream()
+        var pos = 8
+        while (pos + 8 <= bytes.size) {
+            val length = int32(bytes, pos)
+            val type = String(bytes, pos + 4, 4, Charsets.ISO_8859_1)
+            val body = pos + 8
+            require(length >= 0 && body + length + 4 <= bytes.size) { "PNG truncado no bloco $type" }
+            when (type) {
+                "IHDR" -> {
+                    width = int32(bytes, body)
+                    height = int32(bytes, body + 4)
+                    depth = bytes[body + 8].toInt()
+                    colorType = bytes[body + 9].toInt()
+                    require(bytes[body + 12].toInt() == 0) { "PNG entrelaçado não é suportado" }
+                }
+                "PLTE" -> palette = bytes.copyOfRange(body, body + length)
+                "IDAT" -> data.write(bytes, body, length)
+            }
+            if (type == "IEND") break
+            pos = body + length + 4
+        }
+        require(width > 0 && height > 0) { "PNG sem IHDR" }
+        require(depth == 8 || depth == 16) { "profundidade $depth não suportada" }
+        val channels = when (colorType) {
+            0 -> 1
+            2 -> 3
+            3 -> 1
+            4 -> 2
+            6 -> 4
+            else -> error("tipo de cor $colorType não suportado")
+        }
+        require(colorType != 3 || depth == 8) { "paleta só com 8 bits" }
+        val bpp = channels * depth / 8 // bytes por pixel
+        val stride = width * bpp
+        val raw = ByteArray((stride + 1) * height)
+        val inflater = Inflater()
+        inflater.setInput(data.toByteArray())
+        var filled = 0
+        while (filled < raw.size) {
+            val n = inflater.inflate(raw, filled, raw.size - filled)
+            if (n == 0 && (inflater.finished() || inflater.needsInput() || inflater.needsDictionary())) break
+            filled += n
+        }
+        inflater.end()
+        require(filled == raw.size) { "dados do PNG incompletos ($filled de ${raw.size})" }
+
+        val rows = Array(height) { ByteArray(stride) }
+        for (y in 0 until height) {
+            val filter = raw[y * (stride + 1)].toInt()
+            val line = rows[y]
+            val prior = if (y > 0) rows[y - 1] else null
+            System.arraycopy(raw, y * (stride + 1) + 1, line, 0, stride)
+            for (i in 0 until stride) {
+                val a = if (i >= bpp) line[i - bpp].toInt() and 0xFF else 0
+                val b = if (prior != null) prior[i].toInt() and 0xFF else 0
+                val c = if (prior != null && i >= bpp) prior[i - bpp].toInt() and 0xFF else 0
+                val x = line[i].toInt() and 0xFF
+                val value = when (filter) {
+                    0 -> x
+                    1 -> x + a
+                    2 -> x + b
+                    3 -> x + (a + b) / 2
+                    4 -> x + paeth(a, b, c)
+                    else -> error("filtro PNG $filter inválido")
+                }
+                line[i] = value.toByte()
+            }
+        }
+
+        val step = depth / 8
+        val px = IntArray(width * height)
+        for (y in 0 until height) {
+            val line = rows[y]
+            for (x in 0 until width) {
+                val o = x * bpp
+                fun ch(k: Int) = line[o + k * step].toInt() and 0xFF // byte mais significativo
+                val argb = when (colorType) {
+                    0, 4 -> ch(0).let { g -> rgb(g, g, g) }
+                    2, 6 -> rgb(ch(0), ch(1), ch(2))
+                    else -> {
+                        val i = ch(0)
+                        require(i * 3 + 2 < palette.size) { "índice de paleta fora do limite" }
+                        rgb(palette[i * 3].toInt() and 0xFF, palette[i * 3 + 1].toInt() and 0xFF, palette[i * 3 + 2].toInt() and 0xFF)
+                    }
+                }
+                px[y * width + x] = argb
+            }
+        }
+        return PixelGrid(width, height, px)
+    }
+
+    private fun rgb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
+    private fun int32(b: ByteArray, o: Int) =
+        ((b[o].toInt() and 0xFF) shl 24) or ((b[o + 1].toInt() and 0xFF) shl 16) or
+            ((b[o + 2].toInt() and 0xFF) shl 8) or (b[o + 3].toInt() and 0xFF)
+
+    private fun paeth(a: Int, b: Int, c: Int): Int {
+        val p = a + b - c
+        val pa = kotlin.math.abs(p - a)
+        val pb = kotlin.math.abs(p - b)
+        val pc = kotlin.math.abs(p - c)
+        return if (pa <= pb && pa <= pc) a else if (pb <= pc) b else c
+    }
 }
