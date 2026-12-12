@@ -107,6 +107,21 @@ Rodam na JVM: `./gradlew testDebugUnitTest`. Em `app/src/test/resources/referenc
 - A captura tem no máximo 1600 px (720 px de largura no aparelho de teste): toques futuros precisarão converter a escala.
 - **O build Android (Gradle/GitHub Actions), `BitmapBoardDetector`, `BoardAnnotator` e a prévia com o botão não foram compilados nem executados neste ambiente.**
 
+## Fase 4: solver lógico
+
+Kotlin puro (`solver/`), sem Android; recebe o `BoardState` do reconhecimento. **Sem toques automáticos.**
+
+- Regras: um gato por linha, coluna e região; X nunca recebe gato; gatos já vistos são obrigatórios;
+  UNKNOWN invalida a entrada. Por padrão gatos também não podem se tocar (regra do jogo, a mesma que o
+  reconhecimento verifica); `SolverRules(catsMayTouch = true)` usa só as três regras de linha/coluna/região.
+- Resultado (`LogicSolver.analyze`): `SOLVED` (uma solução), `UNSOLVABLE`, `MULTIPLE_SOLUTIONS` (duas
+  soluções de exemplo), `INVALID_INPUT` (com a lista de problemas) e `SEARCH_LIMIT` (busca passou de
+  `maxNodes`; nada foi provado). `solve()` só devolve gatos quando a solução é única.
+- Algoritmo: validação (quadrado N×N, regiões 0..N-1 todas presentes, sem UNKNOWN), posiciona os gatos
+  existentes, recusa antes da busca linhas/colunas/regiões sem casa possível e faz backtracking escolhendo
+  sempre a unidade (linha, coluna ou região) com menos casas possíveis; para ao achar a segunda solução.
+- Limites: lado máximo 32; tabuleiros grandes, vazios e muito simétricos podem esgotar o limite de nós.
+
 ## Limitações
 
 - O painel e a bolha aparecem nas capturas. O reconhecimento futuro terá de ignorá-los ou escondê-los.
@@ -139,6 +154,7 @@ app/src/main/java/com/meowdoku/auto/
 │   └── FrameStore.kt, CapturedFrame.kt
 ├── preview/PreviewActivity.kt    diagnóstico
 ├── recognition/                  reconhecimento do tabuleiro (Fase 3)
+├── solver/                       solver lógico (Fase 4)
 ├── overlay/
 │   ├── OverlayController.kt
 │   ├── WindowOverlayController.kt
