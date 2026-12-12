@@ -3,7 +3,7 @@
 App Android nativo (Kotlin, sem root) com um painel flutuante PLAY/STOP para, no futuro,
 automatizar o jogo offline Meowdoku.
 
-## Estado atual: Fase 2 (captura de tela)
+## Estado atual: Fase 3 (reconhecimento do tabuleiro) — branch `feat/board-recognition`
 
 | Implementado | Ainda não existe |
 |---|---|
@@ -70,6 +70,43 @@ Na bolha: em STARTING ou RUNNING, um toque **para**; caso contrário, abre o pai
 Sem internet e sem acessibilidade. As imagens ficam somente na memória (último frame e frame
 congelado) e são descartadas ao fechar o overlay ou em **Descartar imagens**.
 
+## Fase 3: reconhecimento do tabuleiro
+
+Só reconhece e diagnostica. **Não há toques automáticos nem solver.**
+
+### Como funciona (Kotlin puro, sem OpenCV)
+
+1. Máscara de "tinta": pixels com algum canal RGB abaixo de 225 (o fundo e as frestas são claros).
+2. Componentes conexos (4 vizinhos) viram candidatos a casa; ficam os quase quadrados do tamanho dominante (±12%).
+3. A grade é ajustada por eixo (tolera uma linha/coluna escondida entre outras e ignora objetos soltos) e por mínimos quadrados. Tamanho, posição e quantidade de casas **não são fixos**.
+4. Cor de cada casa: mediana das bordas, agrupamento guloso por distância RGB (≤ 40). Cada grupo é uma região.
+5. Conteúdo, pelo centro da casa: proporção de pixels brancos, escuros e na diagonal.
+   VAZIA = sem branco/escuro; X = branco + diagonais; GATO = escuro com branco. Dúvida → `UNKNOWN`.
+6. Verificações de regra (uma ocorrência por linha/coluna/região, gatos que se tocam, nº de regiões) viram avisos.
+7. Sonda de bordas: tinta logo fora da grade indica linha/coluna escondida; a confiança cai (×0,6).
+
+### Diagnóstico
+
+Na tela de prévia, o botão **Reconhecer tabuleiro** analisa o frame mostrado (em outra thread) e exibe
+texto (grade, regiões, contagens, lista de UNKNOWN, avisos, tempo) e a imagem anotada. Fica separado do overlay.
+
+### Testes
+
+Rodam na JVM: `./gradlew testDebugUnitTest`. Em `app/src/test/resources/reference/` há 4 capturas reais
+(720x1600) com gabarito feito à mão. Para usar imagens privadas, coloque-as em `app/local-reference/`
+(ignorado pelo git) ou aponte `MEOWDOKU_REFERENCE_DIR`.
+
+### Limitações reais
+
+- Calibrado com 4 capturas de um aparelho e 2 fases; outros temas, aparelhos e estados do jogo (erros em destaque, dicas) não foram vistos.
+- As frestas entre casas precisam ser claras.
+- Se houver uma grade regular maior de objetos idênticos na tela, ela pode vencer o tabuleiro.
+- Linhas/colunas totalmente cobertas encolhem o tabuleiro; a sonda de bordas só avisa.
+- Casas cobertas por animações (ex.: "+1440") ficam `UNKNOWN`.
+- O painel do overlay aparece nas capturas.
+- A captura tem no máximo 1600 px (720 px de largura no aparelho de teste): toques futuros precisarão converter a escala.
+- **O build Android (Gradle/GitHub Actions), `BitmapBoardDetector`, `BoardAnnotator` e a prévia com o botão não foram compilados nem executados neste ambiente.**
+
 ## Limitações
 
 - O painel e a bolha aparecem nas capturas. O reconhecimento futuro terá de ignorá-los ou escondê-los.
@@ -101,6 +138,7 @@ app/src/main/java/com/meowdoku/auto/
 │   ├── CaptureSize.kt, FrameThrottle.kt, PixelRows.kt
 │   └── FrameStore.kt, CapturedFrame.kt
 ├── preview/PreviewActivity.kt    diagnóstico
+├── recognition/                  reconhecimento do tabuleiro (Fase 3)
 ├── overlay/
 │   ├── OverlayController.kt
 │   ├── WindowOverlayController.kt

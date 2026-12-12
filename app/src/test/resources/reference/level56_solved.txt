@@ -1,0 +1,26 @@
+# Nível 56 resolvido (10/10), capturado durante a animação de pontos: algumas casas têm
+# brilho, número flutuante ou escala diferente.
+size 10 10
+max_unknown 6
+regions
+PLLLLLNNNN
+PLLLLLNNNY
+GGLLNNNNNN
+GGGLLUNNNN
+GGOOUUUNNN
+GGGOOUVVNU
+GGGOUUUVUU
+GGOOUUUUUT
+GGOUUURUUT
+GGOUURRRTT
+cells
+CXXXXXXXXX
+XXXXXXXXXC
+XXXXXCXXXX
+XXXCXXXXXX
+XCXXXXXXXX
+XXXXXXXCXX
+XXXXCXXXXX
+XXCXXXXXXX
+XXXXXXCXXX
+XXXXXXXXCX

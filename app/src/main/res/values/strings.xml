@@ -36,4 +36,9 @@
     <string name="capture_system_stopped">O Android encerrou a captura.</string>
     <string name="capture_no_frames">Nenhuma imagem foi recebida. A captura foi encerrada.</string>
     <string name="capture_error">Erro na captura de tela.</string>
+    <string name="recognize_button">Reconhecer tabuleiro</string>
+    <string name="recognize_hint">Toque em “Reconhecer tabuleiro” para analisar a imagem acima.</string>
+    <string name="recognize_running">Analisando…</string>
+    <string name="recognize_failed">Falha ao analisar a imagem.</string>
+    <string name="recognize_time">Análise concluída em %1$d ms</string>
 </resources>

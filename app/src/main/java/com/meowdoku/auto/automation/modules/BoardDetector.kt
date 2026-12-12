@@ -3,8 +3,8 @@ package com.meowdoku.auto.automation.modules
 /**
  * Reconhece o tabuleiro em uma captura de tela.
  *
- * TODO(Fase 2): definir os tipos [F] (captura) e [B] (tabuleiro) a partir de
- * capturas reais do jogo e implementar.
+ * Implementação atual: `recognition.BitmapBoardDetector` ([F] = Bitmap, [B] = BoardDetection).
+ * Para saber por que nada foi reconhecido, use `recognize`, que devolve o motivo.
  */
 interface BoardDetector<F, B> {
     /** Retorna null quando nenhum tabuleiro é reconhecido com segurança. */
