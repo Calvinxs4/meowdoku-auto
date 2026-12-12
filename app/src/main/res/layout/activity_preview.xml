@@ -37,6 +37,30 @@
         android:contentDescription="@string/preview_title"
         android:scaleType="fitCenter" />
 
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="170dp"
+        android:layout_marginTop="8dp">
+
+        <TextView
+            android:id="@+id/diagText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="@color/text_secondary"
+            android:textIsSelectable="true"
+            android:textSize="11sp" />
+    </ScrollView>
+
+    <Button
+        android:id="@+id/recognizeButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_accent"
+        android:text="@string/recognize_button"
+        android:textColor="#FFFFFFFF" />
+
     <Button
         android:id="@+id/discardButton"
         android:layout_width="match_parent"

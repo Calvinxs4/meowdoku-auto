@@ -23,3 +23,6 @@ keystore.properties
 .DS_Store
 Thumbs.db
 *.log
+
+# Imagens de referência privadas para testes (veja o README)
+app/local-reference/

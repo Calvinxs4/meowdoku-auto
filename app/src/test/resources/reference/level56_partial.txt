@@ -1,0 +1,25 @@
+# Nível 56 com 4 gatos e vários X (10x10). Mesmas regiões do tabuleiro vazio.
+size 10 10
+max_unknown 0
+regions
+PLLLLLNNNN
+PLLLLLNNNY
+GGLLNNNNNN
+GGGLLUNNNN
+GGOOUUUNNN
+GGGOOUVVNU
+GGGOUUUVUU
+GGOOUUUUUT
+GGOUUURUUT
+GGOUURRRTT
+cells
+CXXXXXXXXX
+XXXXXXXXXC
+X.....X.XX
+X.....X.XX
+X.....X.XX
+X.....X.XX
+X.....X.XX
+X....XXXXX
+XXXXXXCXXX
+XXXXXXXXCX
