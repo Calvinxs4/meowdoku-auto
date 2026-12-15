@@ -37,6 +37,7 @@ class PreviewActivity : Activity() {
     private lateinit var recognizeButton: Button
 
     private val detector = BitmapBoardDetector()
+    private val solutionFormatter = SolutionFormatter()
     private val worker = Executors.newSingleThreadExecutor()
 
     // Imagem com o resultado desenhado, válida somente para o frame de onde saiu.
@@ -137,7 +138,7 @@ class PreviewActivity : Activity() {
             if (result is RecognitionResult.Board) {
                 drawn = BoardAnnotator.annotate(frame.bitmap, result.detection)
             }
-            DiagnosticFormatter.format(result)
+            DiagnosticFormatter.format(result) + if (result is RecognitionResult.Board) "\n\n" + solutionFormatter.format(result.detection) else ""
         } catch (e: RuntimeException) {
             Log.e(TAG, "Falha no reconhecimento", e)
             getString(R.string.recognize_failed)
